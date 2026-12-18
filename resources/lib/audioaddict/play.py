@@ -5,6 +5,7 @@
 
 import urllib.parse
 import requests
+import xbmc
 import xbmcplugin
 
 from audioaddict.api import AudioAddictApi
@@ -26,13 +27,20 @@ def play_stream(addon, settings):
     playlist = api.playlist(stream_key, channel_key, listen_key)
     channel = api.channel_by_key(channel_key)
 
-    channel_url = get_valid_channel_url(playlist)
-    stream_url = "%s|User-Agent=%s&Referer=%s" % (channel_url,
-                                                  settings.user_agent,
-                                                  network.referer)
+    # Use the plain channel URL. The streaming server serves audio/mpeg
+    # (HTTP 206) without any User-Agent/Referer headers, so the
+    # "|User-Agent=...&Referer=..." pipe suffix is unnecessary and is dropped
+    # to keep the resolved item's path a clean URL (matching the reference
+    # behaviour and avoiding the pipe interfering with media-type detection).
+    stream_url = get_valid_channel_url(playlist)
 
-    list_item = create_list_item(channel)
-    list_item.setPath(stream_url)
+    list_item = create_list_item(channel, network, stream_url)
+
+    if addon.handle <= 0:
+        # Started by an external client (e.g. a remote app via Player.Open
+        # or RunPlugin) with no valid plugin handle: play directly.
+        xbmc.Player().play(stream_url, list_item)
+        return
 
     xbmcplugin.setResolvedUrl(addon.handle, True, list_item)
 
@@ -48,8 +56,11 @@ def get_valid_channel_url(playlist):
 
 def server_online(domain):
     try:
-        requests.head("http://%s" % domain)
-    except requests.exceptions.ConnectionError:
+        response = requests.get("http://%s" % domain,
+                                stream=True,
+                                timeout=5)
+        response.close()
+    except requests.exceptions.RequestException:
         return False
 
     return True
