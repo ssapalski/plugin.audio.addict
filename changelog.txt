@@ -1,3 +1,17 @@
+v0.6.3 (2026-Dec-20)
+  * fix channel playback on Kodi 21 when started via remote apps
+    by setting an explicit playlist type and audio mimetype
+  * fix channel art not showing on Kodi 22 (use MusicInfoTag setters)
+  * keep thumbnail and wall view types available on the channels screen
+  * set icon and fanart in addition to thumb
+  * tolerate channels without cover art
+  * use HTTPS for AudioAddict API requests
+  * improve stream server detection
+  * remove sorting by creation date (no longer tracked)
+
+v0.6.2 (2023-May-18)
+  * fix Kodi 20 incompatibility
+
 v0.6.1 (2018-July-11)
   * fix Kodi 18 incompatibility
 
